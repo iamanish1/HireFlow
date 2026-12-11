@@ -46,7 +46,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-The frontend runs at http://localhost:5173 and defaults to the live API at http://localhost:5000/api. Sign in with the recruiter or viewer credentials configured in `server/.env` and created by the seed command. Use `npm.cmd start` from `server/` to run without nodemon.
+The frontend runs at http://localhost:5173 and defaults to the live API at http://localhost:5000/api. Invitees select **Create an account** and choose their own email and password. The workspace administrator sets private, distinct setup codes of 24–128 characters in `server/.env`. Share `ACCOUNT_SETUP_CODE` with intended Viewers and `RECRUITER_SETUP_CODE` only with intended Recruiters. The server assigns the role from the code. The seeded recruiter and viewer accounts are optional demo accounts. Use `npm.cmd start` from `server/` to run without nodemon.
 
 See the [frontend guide](docs/FRONTEND.md) for browser setup and the [integration guide](docs/INTEGRATION.md) for the endpoint mapping and end-to-end walkthrough. Mock mode is available by explicitly setting `VITE_DATA_MODE=mock` in the client environment.
 

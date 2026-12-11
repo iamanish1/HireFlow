@@ -33,6 +33,7 @@ const candidateResult = (request) => request.then((response) => mapData(response
 
 export const real = {
   login: ({ email, password }) => api.post('/auth/login', { email, password }),
+  register: ({ name, email, password, setupCode }) => api.post('/auth/register', { name, email, password, setupCode }),
   getMe: () => api.get('/auth/me'),
   logout: async () => saveSession(null),
   getJobs: (filters) => listing('/jobs', filters),

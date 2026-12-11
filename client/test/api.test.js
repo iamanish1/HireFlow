@@ -13,6 +13,7 @@ beforeEach(() => {
 it('normalizes the base URL and separates network, timeout, and HTTP errors', () => {
   expect(apiBaseURL('http://localhost:5000/api/api/')).toBe('http://localhost:5000/api');
   expect(apiBaseURL('http://localhost:5000')).toBe('http://localhost:5000/api');
+  expect(() => apiBaseURL('http://localhost:5000/apiVITE_DATA_MODE=api')).toThrow(/each setting on its own line/);
   expect(normalizeApiError({ code: 'ECONNABORTED' })).toMatchObject({ code: 'timeout', status: 504 });
   expect(normalizeApiError({ code: 'ERR_NETWORK' })).toMatchObject({ code: 'network', status: 503 });
   expect(normalizeApiError({ response: { status: 409, data: { message: 'Candidate already exists' } } })).toMatchObject({

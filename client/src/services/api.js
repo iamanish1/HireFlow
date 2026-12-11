@@ -10,7 +10,16 @@ export class ServiceError extends Error {
 }
 
 export function apiBaseURL(value) {
-  return (value?.trim() || 'http://localhost:5000').replace(/\/+$/, '').replace(/(?:\/api)+$/i, '') + '/api';
+  const input = value?.trim() || 'http://localhost:5000';
+  let url;
+  try {
+    url = new URL(input);
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash ||
+      /\s|VITE_[A-Z0-9_]+=/i.test(input)) throw new Error();
+  } catch {
+    throw new ServiceError(503, 'Check VITE_API_BASE_URL in client/.env. Put each setting on its own line and restart Vite.', 'configuration');
+  }
+  return url.origin + url.pathname.replace(/\/+$/, '').replace(/(?:\/api)+$/i, '') + '/api';
 }
 
 function readTimeout(value, fallback) {
@@ -37,6 +46,7 @@ const errors = {
 };
 
 export function normalizeApiError(error) {
+  if (error instanceof ServiceError) return error;
   if (error.code === 'ECONNABORTED' || error.code === 'ETIMEDOUT') {
     return new ServiceError(504, 'The request timed out. Check the current state before retrying.', 'timeout');
   }
@@ -49,12 +59,12 @@ export function normalizeApiError(error) {
 }
 
 export const api = axios.create({
-  baseURL: apiBaseURL(import.meta.env.VITE_API_BASE_URL),
   timeout: 12000,
   headers: { Accept: 'application/json' },
 });
 
 api.interceptors.request.use((config) => {
+  config.baseURL = apiBaseURL(import.meta.env.VITE_API_BASE_URL);
   const token = getSession()?.token;
   if (token && config.url !== '/auth/login') config.headers.Authorization = 'Bearer ' + token;
   return config;

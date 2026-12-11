@@ -37,12 +37,14 @@ export function AuthProvider({ children }) {
     return () => { active = false; window.removeEventListener('hireflow:unauthorized', staleSession); };
   }, [cache, retry]);
 
-  async function login(credentials) {
-    const session = await services.login(credentials);
+  async function startSession(sessionRequest) {
+    const session = await sessionRequest;
     cache.clear();
     saveSession({ token: session.token, user: session.user });
     setUser(session.user);
   }
+  const login = (credentials) => startSession(services.login(credentials));
+  const register = (credentials) => startSession(services.register(credentials));
 
   async function logout() {
     await services.logout();
@@ -52,7 +54,7 @@ export function AuthProvider({ children }) {
     setRestoring(false);
   }
 
-  return <AuthContext.Provider value={{ user, restoring, restoreError, login, logout,
+  return <AuthContext.Provider value={{ user, restoring, restoreError, login, register, logout,
     retrySession: () => { setRestoreError(null); setRestoring(true); setRetry((value) => value + 1); } }}>
     {children}
   </AuthContext.Provider>;
