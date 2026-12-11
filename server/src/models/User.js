@@ -7,7 +7,6 @@ const schema = new mongoose.Schema({
   passwordHash: { type: String, required: true, select: false },
   passwordHAsh: { type: String, select: false },
   role: { type: String, required: true, enum: roles, default: 'viewer' },
-  recruiterApproved: Boolean,
 }, { timestamps: true });
 
 export default mongoose.model('User', schema);

@@ -31,17 +31,22 @@ export function RoleProtectedRoute() {
 }
 function WorkspaceRoute() {
   const { user } = useAuth();
-  return user.role === 'candidate' || user.pendingApproval ? <Navigate to="/account" replace /> : <Outlet />;
+  return user.role === 'candidate' ? <Navigate to="/dashboard" replace /> : <Outlet />;
+}
+
+function DashboardRoute() {
+  return useAuth().user.role === 'candidate' ? <AccountPage /> : <DashboardPage />;
 }
 
 export default function App() {
   return <Suspense fallback={<div className="mx-auto max-w-4xl p-6"><Skeleton /></div>}><Routes>
     <Route path="/login" element={<LoginPage />} />
     <Route element={<ProtectedRoute />}>
-      <Route path="account" element={<AccountPage />} />
-      <Route element={<WorkspaceRoute />}><Route element={<AppShell />}>
+      <Route element={<AppShell />}>
       <Route index element={<Navigate to="/dashboard" replace />} />
-      <Route path="dashboard" element={<DashboardPage />} />
+      <Route path="dashboard" element={<DashboardRoute />} />
+      <Route path="account" element={<Navigate to="/dashboard" replace />} />
+      <Route element={<WorkspaceRoute />}>
       <Route path="jobs" element={<JobsPage />} />
       <Route path="jobs/:id" element={<JobDetailsPage />} />
       <Route path="candidates" element={<CandidatesPage />} />

@@ -29,8 +29,8 @@ export default function LoginPage() {
     resolver: zodResolver(creating ? setupSchema : loginSchema),
     defaultValues: { name: '', email: '', password: '', role: 'candidate' },
   });
-  if (user) return <Navigate replace to={user.role === 'candidate' || user.pendingApproval ? '/account' :
-    state?.from?.startsWith('/') && !state.from.startsWith('//') ? state.from : '/dashboard'} />;
+  if (user) return <Navigate replace to={user.role !== 'candidate' && state?.from?.startsWith('/') && !state.from.startsWith('//')
+    ? state.from : '/dashboard'} />;
 
   async function signIn({ email, password }, source = 'form') {
     setBusy(source);
@@ -88,8 +88,7 @@ export default function LoginPage() {
                     onClick={() => setVisible(!visible)} className="absolute right-1 top-0.5" />
                 </div>}
               </Field>
-              {creating && <Field label="Account type" required error={form.formState.errors.role?.message}
-                hint="Recruiter accounts require administrator approval.">{(props) =>
+              {creating && <Field label="Account type" required error={form.formState.errors.role?.message}>{(props) =>
                 <Select {...props} {...form.register('role')} options={['candidate', 'recruiter']} />}
               </Field>}
               {error && <p role="alert" className="rounded-lg bg-danger-bg p-3 text-danger">{errorText(error)}</p>}

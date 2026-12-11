@@ -43,6 +43,8 @@ function UserMenu({ sidebar = false, collapsed = false }) {
 
 function Sidebar({ collapsed, mobile, close, toggle }) {
   const isRecruiter = useRecruiter();
+  const { user } = useAuth();
+  const navigation = user.role === 'candidate' ? [['Workspace', [['/dashboard', 'Dashboard', LayoutDashboard]]]] : groups;
   return <div className={'flex min-h-0 flex-col bg-sidebar text-canvas ' + (mobile ? 'h-full' : 'h-dvh')}>
     <div className={'flex h-16 shrink-0 items-center border-b border-sidebar-border/70 ' + (collapsed ? 'justify-center' : 'justify-between px-4')}>
       <Link to="/dashboard" aria-label="HireFlow AI dashboard" onClick={close}><Brand collapsed={collapsed} light /></Link>
@@ -50,7 +52,7 @@ function Sidebar({ collapsed, mobile, close, toggle }) {
     </div>
     <nav aria-label="Main navigation" className="flex-1 overflow-y-auto px-3 py-5">
       {collapsed && !mobile && <IconButton icon={PanelLeftOpen} label="Expand sidebar" onClick={toggle} className="mb-5 ml-1 text-sidebar-muted hover:bg-sidebar-border hover:text-white" />}
-      {groups.map(([group, entries]) => {
+      {navigation.map(([group, entries]) => {
         const visible = entries.filter(([, , , restricted]) => !restricted || isRecruiter);
         if (!visible.length) return null;
         return <section key={group} aria-label={group} className="mb-6 last:mb-0">

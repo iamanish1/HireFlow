@@ -18,10 +18,17 @@ for (const role of ['candidate', 'recruiter']) {
     await page.getByLabel('Account type').selectOption(role);
     await expect(page.getByLabel('Workspace setup code')).toHaveCount(0);
     await page.getByRole('button', { name: 'Create account', exact: true }).click();
-    const heading = role === 'candidate' ? 'My applications' : 'Recruiter approval pending';
+    const heading = role === 'candidate' ? 'Candidate dashboard' : 'Recruitment overview';
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    await expect(page).toHaveURL(/\/dashboard$/);
     const token = await sessionToken(page);
-    expect((await request.get(api + '/candidates', { headers: bearer(token) })).status()).toBe(403);
+    expect((await request.get(api + '/candidates', { headers: bearer(token) })).status()).toBe(role === 'candidate' ? 403 : 200);
+    if (role === 'candidate') {
+      await page.getByRole('button', { name: 'Apply', exact: true }).first().click();
+      await expect(page.getByText('Application submitted')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Applied', exact: true }).first()).toBeDisabled();
+    }
+    await page.getByRole('banner').getByRole('button', { name: 'Account menu' }).click();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await signIn(page, credentials, heading);
   });

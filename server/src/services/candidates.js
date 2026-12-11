@@ -6,10 +6,10 @@ import { stageAction, stages } from '../utils/constants.js';
 import { HttpError, requireRecord } from '../utils/http.js';
 
 // Candidate attachment and job deletion both write the job in their transactions.
-export async function lockJob(jobId, session) {
-  const result = await Job.updateOne({ _id: jobId }, { $inc: { candidateWriteVersion: 1 } },
+export async function lockJob(jobId, session, openOnly = false) {
+  const result = await Job.updateOne({ _id: jobId, ...(openOnly && { status: 'open' }) }, { $inc: { candidateWriteVersion: 1 } },
     { session, timestamps: false });
-  if (!result.matchedCount) throw new HttpError(404, 'Job not found');
+  if (!result.matchedCount) throw new HttpError(404, openOnly ? 'This job is no longer open.' : 'Job not found');
 }
 
 export function knownNoticeAtMost(days) {
@@ -43,9 +43,9 @@ export async function changeStage(candidate, changes, { session, userId, actionI
   return candidate;
 }
 
-export function createCandidate(fields, userId) {
+export function createCandidate(fields, userId, { openOnly = false } = {}) {
   return mongoose.connection.transaction(async (session) => {
-    await lockJob(fields.jobId, session);
+    await lockJob(fields.jobId, session, openOnly);
     const [candidate] = await Candidate.create([{ ...fields, createdBy: userId }], { session });
     return candidate;
   });

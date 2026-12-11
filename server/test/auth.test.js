@@ -59,7 +59,7 @@ const answer = (content, sourceIds) => ({ choices: [{ message: {
 } }] });
 
 describe('authentication and recruitment APIs', () => {
-  it('isolates Candidate data and grants recruiter access only after administrator approval', async () => {
+  it('grants immediate access by role and lets Candidates apply only for open jobs', async () => {
     const jobId = await makeJob('Candidate portal job');
     const email = 'portal@example.test';
     const id = await makeCandidate(jobId, email);
@@ -69,6 +69,19 @@ describe('authentication and recruitment APIs', () => {
     const { body: candidate } = await signup('candidate', email);
     await auth(api.get('/api/candidates'), candidate.token).expect(403);
     await auth(api.get('/api/auth/applications'), candidate.token).expect(200, { success: true, data: [] });
+    const openJob = await makeJob('Candidate self-service job');
+    const draft = await auth(api.post('/api/jobs')).send({ title: 'Draft for candidate test' }).expect(201);
+    await auth(api.get('/api/auth/open-jobs'), candidate.token).expect(200).expect(({ body }) => {
+      expect(body.data.map(({ _id }) => _id)).toContain(openJob);
+      expect(body.data.map(({ _id }) => _id)).not.toContain(draft.body.data._id);
+    });
+    await auth(api.post('/api/auth/applications'), candidate.token).send({ jobId: draft.body.data._id }).expect(404);
+    const application = await auth(api.post('/api/auth/applications'), candidate.token).send({ jobId: openJob }).expect(201);
+    await auth(api.post('/api/auth/applications'), candidate.token).send({ jobId: openJob }).expect(409);
+    await auth(api.get('/api/auth/applications'), candidate.token).expect(200).expect(({ body }) => {
+      expect(body.data).toMatchObject([{ _id: application.body.data._id, jobTitle: 'Candidate self-service job', stage: 'applied' }]);
+    });
+    await Candidate.deleteOne({ _id: application.body.data._id });
     await Candidate.updateOne({ _id: id }, { $set: { accountId: candidate.user.id } });
     const linked = await auth(api.get('/api/auth/applications'), candidate.token).expect(200);
     expect(linked.body.data).toHaveLength(1);
@@ -77,12 +90,9 @@ describe('authentication and recruitment APIs', () => {
     await auth(api.patch('/api/candidates/' + id)).send({ email: 'edited@example.test' }).expect(200);
     await auth(api.get('/api/auth/applications'), candidate.token).expect(200, { success: true, data: [] });
 
-    const { body: pending } = await signup('recruiter', 'pending@example.test');
-    expect(pending.user.pendingApproval).toBe(true);
-    await auth(api.get('/api/jobs'), pending.token).expect(403);
-    await auth(api.post('/api/jobs'), pending.token).send({ title: 'Denied' }).expect(403);
-    await User.updateOne({ _id: pending.user.id }, { $set: { recruiterApproved: true } });
-    await auth(api.get('/api/jobs'), pending.token).expect(200);
+    const { body: newRecruiter } = await signup('recruiter', 'self-serve-recruiter@example.test');
+    await auth(api.get('/api/jobs'), newRecruiter.token).expect(200);
+    await auth(api.post('/api/jobs'), newRecruiter.token).send({ title: 'Recruiter first job' }).expect(201);
   });
 
   it('normalizes login email, hides the hash and returns current user', async () => {

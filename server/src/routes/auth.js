@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { login, me, myApplications, register } from '../controllers/auth.js';
+import { apply, login, me, myApplications, openJobs, register } from '../controllers/auth.js';
+import { authorize } from '../middleware/authorize.js';
 
 export function authRoutes(config, authenticate) {
   const router = Router();
@@ -14,5 +15,7 @@ export function authRoutes(config, authenticate) {
   }), register(config));
   router.get('/me', authenticate, me);
   router.get('/applications', authenticate, myApplications);
+  router.get('/open-jobs', authenticate, authorize('candidate'), openJobs);
+  router.post('/applications', authenticate, authorize('candidate'), apply);
   return router;
 }

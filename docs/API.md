@@ -15,8 +15,10 @@ Base URL for development is `http://localhost:5000/api`. Except for health and l
 | --- | --- | --- | --- |
 | GET `/health` | Public | — | `{"status":"ok"}` |
 | POST `/auth/login` | Public | `{email,password}` | Top-level `{success:true,token,user:{id,name,email,role}}` |
-| POST `/auth/register` | Public | `{name,email,password,role}`, with `role` set to `candidate` or `recruiter` | 201 with the login response shape. New recruiters have `pendingApproval: true` and cannot access workspace APIs |
-| GET `/auth/applications` | Candidate | — | Linked applications with job title, stage, and application date |
+| POST `/auth/register` | Public | `{name,email,password,role}`, with `role` set to `candidate` or `recruiter` | 201 with a JWT and the selected account role |
+| GET `/auth/open-jobs` | Candidate | `page`, `limit` | Paginated open jobs with role details |
+| GET `/auth/applications` | Candidate | — | Own applications with job title, stage, and application date |
+| POST `/auth/applications` | Candidate | `{jobId}` | 201 with application ID, job ID, and stage. Closed or missing jobs return 404. Duplicate applications return 409 |
 | GET `/auth/me` | Any | — | `{id,name,email,role}` |
 | GET `/jobs` | Any | `page`, `limit`, optional `search` (title/department), `status` | Paginated jobs |
 | GET `/jobs/:id` | Any | — | Job |

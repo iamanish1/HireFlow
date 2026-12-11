@@ -46,14 +46,13 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-The frontend runs at http://localhost:5173 and defaults to the live API at http://localhost:5000/api. Users select **Create an account**, choose Candidate or Recruiter, and provide their own email and password. Recruiter registrations stay pending until a trusted server operator verifies the person's identity and approves access. Candidates can see only applications linked to their account. Verify their identity before linking an application. Run these commands from `server/`.
+The frontend runs at http://localhost:5173 and defaults to the live API at http://localhost:5000/api. Users select **Create an account**, choose Candidate or Recruiter, and enter their own email and password. Both roles enter the app immediately. Candidates browse open jobs, submit applications, and track their own status. Recruiter signup immediately grants access to shared recruitment records, so run this setup in a private workspace. An operator can optionally link a historical application after confirming its owner.
 
 ```powershell
-npm.cmd run accounts -- approve-recruiter recruiter@example.com
 npm.cmd run accounts -- link-application candidate@example.com APPLICATION_ID
 ```
 
-Existing demo accounts keep their roles. Use `npm.cmd start` from `server/` to run without nodemon.
+Run this from `server/`. Existing demo accounts keep their roles. Use `npm.cmd start` from `server/` to run without nodemon.
 
 See the [frontend guide](docs/FRONTEND.md) for browser setup and the [integration guide](docs/INTEGRATION.md) for the endpoint mapping and end-to-end walkthrough. Mock mode is available by explicitly setting `VITE_DATA_MODE=mock` in the client environment.
 

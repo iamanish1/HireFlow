@@ -13,7 +13,7 @@ export function authenticate(secret) {
       throw new HttpError(401, 'Authentication required');
     }
 
-    req.user = await User.findById(id).select('name email role recruiterApproved').lean();
+    req.user = await User.findById(id).select('name email role').lean();
     if (!req.user) throw new HttpError(401, 'Authentication required');
     next();
   };
