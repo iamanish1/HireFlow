@@ -29,16 +29,16 @@ Base URL for development is `http://localhost:5000/api`. Except for health and l
 | DELETE `/candidates/:id` | Recruiter | — | `{id}` |
 | POST `/candidates/import` | Recruiter | Multipart `file` and `jobId` | Import report below |
 | GET `/documents` | Any | `page`, `limit` | Paginated document metadata |
-| GET `/documents/:id` | Any | — | Document metadata |
+| GET `/documents/:id` | Any | — | Document metadata and extracted chunks |
 | POST `/documents` | Recruiter | Multipart `file` only | Created document metadata |
 | DELETE `/documents/:id` | Recruiter | — | `{id}` |
 | POST `/chat` | Any | `{message,history?}` | Chat response below |
-| GET `/actions` | Recruiter | `page`, `limit` | Paginated actions owned by requester |
+| GET `/actions` | Recruiter | `page`, `limit`, optional `status=pending` | Paginated actions owned by requester. Pending filter excludes expired proposals |
 | GET `/actions/:id` | Recruiter | — | Owned action |
 | POST `/actions/:id/approve` | Recruiter | No body or `{}` | `{action,candidate}` |
 | POST `/actions/:id/reject` | Recruiter | No body or `{}` | `{action}` |
 | GET `/dashboard` | Any | — | Dashboard object below |
-| GET `/audit-logs` | Recruiter | `page`, `limit` | Paginated audit events |
+| GET `/audit-logs` | Recruiter | `page`, `limit`, optional `candidateId` and `source=manual\|ai` | Paginated audit events |
 
 ## Jobs and candidates
 
@@ -56,7 +56,7 @@ CSV accepts UTF-8 comma-delimited files up to 2 MiB and 1,000 data records. It r
 
 `normalizedRows` counts imported records with normalization. Row numbers refer to logical CSV records, starting with the header as 1. Blank records are skipped.
 
-Documents accept UTF-8 TXT and text-based PDF up to 5 MiB. Metadata includes `_id`, `filename`, `mimeType`, `size`, `chunkCount`, `uploadedBy`, `createdAt`, and `updatedAt`. Extracted policy excerpts are available as chat citations. PDF extraction is limited to 100 pages, 200,000 normalized characters, and 250 chunks. Unsupported, empty, invalid, or scanned PDFs return 400. Size or extraction limits return 413.
+Documents accept UTF-8 TXT and text-based PDF up to 5 MiB. Metadata includes `_id`, `filename`, `mimeType`, `size`, `chunkCount`, `uploadedBy`, `createdAt`, and `updatedAt`. List and detail include `uploadedByName` when the user exists. Detail adds `chunks` with `chunkId`, `chunkIndex`, `text`, and `pageNumber` when the PDF extractor supplies it. Chat citations use the same chunk IDs. PDF extraction is limited to 100 pages, 200,000 normalized characters, and 250 chunks. Unsupported, empty, invalid, or scanned PDFs return 400. Size or extraction limits return 413.
 
 ## Chat and approvals
 
@@ -66,7 +66,7 @@ Documents accept UTF-8 TXT and text-based PDF up to 5 MiB. Metadata includes `_i
 {"success":true,"data":{"answer":"Mira Lake has a notice period of 15 days.","sources":[{"id":"candidate:123456789012345678901234","type":"candidate","label":"Mira Lake","recordId":"123456789012345678901234","excerpt":"Stage: screening. Notice period: 15 days"}],"pendingAction":null}}
 ```
 
-Source types are `candidate`, `job`, `document`, and `pipeline`. Document sources add `chunkId` and optionally `pageNumber` for verified PDF pages. All-pipeline sources omit `recordId`. A proposal adds a `pendingAction` with `id`, `type` (`update_candidate_stage`), `candidateId`, `candidateName`, `currentStage`, `proposedStage`, `status`, `expiresAt`, `createdAt`, `updatedAt`, and `executedAt` when approved.
+Source types are `candidate`, `job`, `document`, and `pipeline`. Inline citations such as `[1]` index the returned sources starting from one. Document sources add `chunkId` and optionally `pageNumber` for verified PDF pages. All-pipeline sources omit `recordId`. A proposal adds a `pendingAction` with `id`, `type` (`update_candidate_stage`), `candidateId`, `candidateName`, `currentStage`, `proposedStage`, `status`, `expiresAt`, `createdAt`, `updatedAt`, and `executedAt` when approved.
 
 Show the exact proposed transition and expiry before allowing approval. Approve and reject take only the action ID in the URL. Attempts by another recruiter return 404. An expired action returns 410. A previously resolved or stale action returns 409. Approval returns the updated candidate; rejecting returns the action alone.
 

@@ -1,4 +1,4 @@
-export const isMock = import.meta.env.VITE_DATA_MODE !== 'api';
+export const isMock = import.meta.env.VITE_DATA_MODE === 'mock';
 const key = isMock ? 'hireflow.demo.session.v1' : 'hireflow.api.session.v1';
 
 export function getSession() {

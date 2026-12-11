@@ -65,6 +65,17 @@ describe('authentication and recruitment APIs', () => {
     await auth(api.get('/api/auth/me'), body.token).expect(200, { success: true, data: body.user });
   });
 
+  it('preserves the original credential when migrating a legacy password field', async () => {
+    const digest = await bcrypt.hash(password, 4);
+    const legacy = { name: 'Legacy Recruiter', email: 'legacy@example.test', role: 'recruiter', passwordHAsh: digest };
+    const { insertedId } = await User.collection.insertOne(legacy);
+    await api.post('/api/auth/login').send({ email: legacy.email, password }).expect(200)
+      .expect(({ body }) => expect(body.user).not.toHaveProperty('passwordHash'));
+    const raw = await User.collection.findOne({ _id: insertedId });
+    expect(raw.passwordHash).toBe(digest);
+    expect(raw).not.toHaveProperty('passwordHAsh');
+  });
+
   it('rejects invalid bodies, wrong passwords, and unknown accounts uniformly', async () => {
     await api.post('/api/auth/login').send({ email: 'bad', password }).expect(400);
     await api.post('/api/auth/login').send({ email: recruiter.email, password: '世'.repeat(25) }).expect(400);
@@ -161,7 +172,13 @@ describe('document retrieval and the AI assistant', () => {
       'policy.txt').expect(201);
     const doc = body.data;
     expect(doc).not.toHaveProperty('chunks');
-    await auth(api.get('/api/documents/' + doc._id), viewerToken).expect(200);
+    const preview = await auth(api.get('/api/documents/' + doc._id), viewerToken).expect(200);
+    expect(preview.body.data).toMatchObject({
+      uploadedByName: recruiter.name,
+      chunks: [{ chunkId: 'chunk-1', text: expect.stringContaining('Joining policy') }],
+    });
+    const listing = await auth(api.get('/api/documents'), viewerToken).expect(200);
+    expect(listing.body.data[0]).not.toHaveProperty('chunks');
     const id = await makeCandidate(await makeJob('Agent job'), 'agent-private@example.test');
     const foundDoc = 'document:' + doc._id + ':chunk-1';
     complete.mockReset()
@@ -198,7 +215,7 @@ describe('document retrieval and the AI assistant', () => {
     const jobId = await makeJob('Grounding job');
     complete.mockReset()
       .mockResolvedValueOnce(toolResponse(toolCall('list_jobs', { search: 'Grounding job' })))
-      .mockResolvedValueOnce(answer('Unsupported job', ['job:' + fakeId]))
+      .mockResolvedValueOnce(answer('Unsupported inline reference [2]', ['job:' + jobId]))
       .mockResolvedValueOnce(answer('Grounding job is open.', ['job:' + jobId]));
     await auth(api.post('/api/chat')).send({ message: 'Is the Grounding job open?' }).expect(200)
       .expect(({ body }) => expect(body.data.sources.map(({ id }) => id)).toEqual(['job:' + jobId]));
@@ -239,6 +256,8 @@ describe('transactional action approval', () => {
     expect(pending).toMatchObject({ currentStage: 'applied', proposedStage: 'interview', status: 'pending' });
     expect((await Candidate.findById(candidateId)).stage).toBe('applied');
     const url = '/api/actions/' + pending.id + '/approve';
+    await auth(api.get('/api/actions').query({ status: 'pending' })).expect(200)
+      .expect(({ body }) => expect(body.data.some(({ id }) => id === pending.id)).toBe(true));
     await auth(api.post(url), viewerToken).expect(403);
     await auth(api.post(url), otherToken).expect(404);
     await auth(api.post(url)).send({ stage: 'hired' }).expect(400);
@@ -247,6 +266,12 @@ describe('transactional action approval', () => {
     await auth(api.post(url)).expect(409);
     expect((await Candidate.findById(candidateId)).stage).toBe('interview');
     expect(await AuditLog.countDocuments({ actionId: pending.id, source: 'ai' })).toBe(1);
+    await auth(api.get('/api/actions').query({ status: 'pending' })).expect(200)
+      .expect(({ body }) => expect(body.data.some(({ id }) => id === pending.id)).toBe(false));
+    await auth(api.get('/api/audit-logs').query({ candidateId, source: 'ai' })).expect(200)
+      .expect(({ body }) => expect(body.data[0]).toMatchObject({
+        candidateId, userName: recruiter.name, candidateName: 'Mira Lake', after: { stage: 'interview' },
+      }));
   });
 
   it('prevents rejected, expired, stale and rolled-back actions from mutating the candidate', async () => {

@@ -1,5 +1,6 @@
 import { ArrowRight, BarChart3, Bot, BriefcaseBusiness, Check, Clock3, FileText, ShieldCheck, UserRound } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -65,21 +66,47 @@ export function AnswerMarkdown({ answer, sources, onOpen }) {
 const statusText = {
   approved: 'Change approved', rejected: 'Change rejected', expired: 'Action expired', failed: 'Proposal is stale',
 };
-export function ActionApprovalCard({ initial }) {
+export function ActionApprovalCard({ initial, onResolved }) {
   const recruiter = useRecruiter();
+  const cache = useQueryClient();
   const actionQuery = useAction(initial.id);
   const action = actionQuery.data?.data ?? initial;
-  const [expired, setExpired] = useState(() => Date.parse(action.expiresAt) <= Date.now());
+  const [needsStatus, setNeedsStatus] = useState(false);
+  const { refetch } = actionQuery;
+  const status = action.status;
   useEffect(() => {
-    const timer = setTimeout(() => setExpired(true), Math.max(0, Date.parse(action.expiresAt) - Date.now()));
+    if (status !== 'pending') return;
+    const timer = setTimeout(() => { void refetch({ cancelRefetch: false }); },
+      Math.max(0, Date.parse(action.expiresAt) - Date.now()));
     return () => clearTimeout(timer);
-  }, [action.expiresAt]);
-  const status = action.status === 'pending' && expired ? 'expired' : action.status;
-  const decision = useSave((approve) => approve ? services.approveAction(action.id) : services.rejectAction(action.id), {
-    invalidate: [keys.actions, keys.candidates, keys.audit, keys.dashboard],
-    onError: () => actionQuery.refetch(),
+  }, [action.expiresAt, status, refetch]);
+  async function refreshStatus() {
+    const result = await refetch({ cancelRefetch: false });
+    if (result.isSuccess) {
+      setNeedsStatus(false);
+      if (result.data.data.status !== 'pending') onResolved?.(result.data.data);
+      if (result.data.data.status === 'approved') {
+        await Promise.all([keys.candidates, keys.audit, keys.dashboard].map((key) => cache.invalidateQueries({ queryKey: [key] })));
+      }
+    }
+  }
+  const decision = useSave(async (approve) => {
+    const result = await (approve ? services.approveAction(action.id) : services.rejectAction(action.id));
+    cache.setQueryData([keys.actions, 'detail', action.id], { success: true, data: result.data.action });
+    onResolved?.(result.data.action);
+    if (result.data.candidate) {
+      await Promise.all([keys.candidates, keys.audit, keys.dashboard].map((key) => cache.invalidateQueries({ queryKey: [key] })));
+    }
+    return result;
+  }, {
+    invalidate: [keys.actions],
+    async onError() {
+      setNeedsStatus(true);
+      await refreshStatus();
+    },
   });
   const isPending = status === 'pending';
+  const blocked = decision.isPending || actionQuery.isFetching || actionQuery.isError || needsStatus;
   return <section aria-label="Proposed stage change" className="mt-4 overflow-hidden rounded-[10px] border border-primary-200 bg-white">
     <div className="flex items-start gap-3 border-b border-primary-100 bg-primary-50/80 p-4">
       <span className="grid size-8 shrink-0 place-items-center rounded-md bg-primary-100 text-primary-800">
@@ -96,16 +123,18 @@ export function ActionApprovalCard({ initial }) {
       </div>
       {isPending && <p className="mt-3 text-xs text-muted">No recruitment records will change until you approve this action.</p>}
       {isPending && <p className="mt-2 flex items-center gap-1.5 text-xs text-muted"><Clock3 size={14} aria-hidden />Expires {date(action.expiresAt, true)}</p>}
+      <p className="mt-2 break-all text-xs text-muted">Action ID {action.id}</p>
       {status === 'approved' && <p className="mt-3 text-xs text-success">The candidate stage was updated.</p>}
       {status === 'rejected' && <p className="mt-3 text-xs text-muted">The candidate’s stage was not changed.</p>}
       {(status === 'expired' || status === 'failed') && <p className="mt-3 text-xs text-warning">Ask the assistant to create a new proposal.</p>}
       {decision.error && <p role="alert" className="mt-3 rounded-lg bg-danger-bg p-2 text-xs text-danger">{errorText(decision.error)}</p>}
-      {actionQuery.isError && <div className="mt-3 flex flex-wrap items-center gap-2"><p role="alert" className="text-xs text-danger">{errorText(actionQuery.error)}</p>
-        <Button onClick={() => actionQuery.refetch()}>Refresh status</Button></div>}
+      {(actionQuery.isError || needsStatus) && <div className="mt-3 flex flex-wrap items-center gap-2">
+        <p role="alert" className="text-xs text-danger">{actionQuery.error ? errorText(actionQuery.error) : 'Checking the recorded action status.'}</p>
+        <Button busy={actionQuery.isFetching} onClick={refreshStatus}>Refresh status</Button></div>}
       {isPending && recruiter && <div className="mt-4 flex flex-wrap gap-2">
-        <Button variant="primary" busy={decision.isPending && decision.variables} disabled={decision.isPending || actionQuery.isPending || actionQuery.isError}
+        <Button variant="primary" busy={decision.isPending && decision.variables} disabled={blocked}
           onClick={() => decision.mutate(true)}>Approve change</Button>
-        <Button busy={decision.isPending && !decision.variables} disabled={decision.isPending || actionQuery.isPending || actionQuery.isError}
+        <Button busy={decision.isPending && !decision.variables} disabled={blocked}
           onClick={() => decision.mutate(false)}>Reject</Button>
       </div>}
     </div>

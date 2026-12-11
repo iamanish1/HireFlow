@@ -5,6 +5,7 @@ import { join } from 'node:path';
 const port = 5188;
 export default defineConfig({
   testDir: './e2e',
+  testMatch: 'workspace.spec.js',
   fullyParallel: true,
   outputDir: join(tmpdir(), 'hireflow-playwright-results'),
   use: {

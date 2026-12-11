@@ -171,7 +171,8 @@ export const mock = {
     const user = userForRequest();
     return success(writeDatabase((db) => simulateChat(db, user, payload)));
   },
-  getActions: query((db, user, filters) => pageOf(newest(db.actions.filter(({ userId }) => userId === user.id)).map(publicAction), filters), true),
+  getActions: query((db, user, filters) => pageOf(newest(db.actions.filter(({ userId }) => userId === user.id)).map(publicAction)
+    .filter(({ status }) => !filters?.status || status === filters.status), filters), true),
   getAction: query((db, user, id) => success(publicAction(find(db.actions.filter(({ userId }) => userId === user.id), id, 'Action'))), true),
   approveAction: mutate((db, user, id) => {
     const result = decideAction(db, user, id, true);

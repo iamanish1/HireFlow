@@ -1,6 +1,7 @@
 import { isMock } from './session.js';
-import { mock, getDemoAccounts } from './mock/index.js';
 import { real } from './real.js';
 
-export const services = isMock ? mock : real;
-export const demoOptions = isMock ? getDemoAccounts : () => [];
+const demo = import.meta.env.VITE_DATA_MODE === 'mock' ? await import('./mock/index.js') : null;
+
+export const services = isMock ? demo.mock : real;
+export const demoOptions = () => demo?.getDemoAccounts() ?? [];

@@ -77,7 +77,7 @@ export function Select({ options, placeholder, className = '', ...props }) {
 export function SearchInput({ value, onChange, placeholder = 'Search' }) {
   return <div className="relative min-w-40 flex-1">
     <Search size={17} aria-hidden className="pointer-events-none absolute left-3 top-3 text-muted" />
-    <input type="search" className="control pl-9" aria-label={placeholder} placeholder={placeholder} value={value}
+    <input type="search" className="control pl-9" aria-label={placeholder} placeholder={placeholder} value={value} maxLength={100}
       onChange={(event) => onChange(event.target.value)} />
   </div>;
 }

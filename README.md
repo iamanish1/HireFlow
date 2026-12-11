@@ -46,7 +46,9 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-The frontend runs at http://localhost:5173 and defaults to a standalone mock workspace with Recruiter and Viewer demo access. See the [frontend guide](docs/FRONTEND.md) for demo workflows, testing, and API integration. The backend runs at http://localhost:5000. Use `npm.cmd start` from `server/` to run without nodemon.
+The frontend runs at http://localhost:5173 and defaults to the live API at http://localhost:5000/api. Sign in with the recruiter or viewer credentials configured in `server/.env` and created by the seed command. Use `npm.cmd start` from `server/` to run without nodemon.
+
+See the [frontend guide](docs/FRONTEND.md) for browser setup and the [integration guide](docs/INTEGRATION.md) for the endpoint mapping and end-to-end walkthrough. Mock mode is available by explicitly setting `VITE_DATA_MODE=mock` in the client environment.
 
 ## Use the API
 

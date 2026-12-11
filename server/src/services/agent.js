@@ -11,6 +11,8 @@ when the current user explicitly asks to change a stage and exactly one candidat
 If multiple candidates match, ask for clarification and cite the matching records. Do not recommend hiring decisions
 based on protected characteristics. Do not request or disclose contact details or secrets.
 For a final answer, return only JSON with "answer" (concise plain text) and "sourceIds" (array of exact tool-provided IDs).
+In the answer, reference supporting entries with [1], [2], etc. The numbers are one-based positions in sourceIds.
+Keep sourceIds unique and list them in citation order.
 If evidence is insufficient, answer "${insufficient}" with an empty sourceIds array. Never invent source IDs.`;
 
 const outputSchema = z.strictObject({
@@ -21,8 +23,10 @@ const outputSchema = z.strictObject({
 function parseAnswer(content, sources) {
   try {
     const { answer, sourceIds } = outputSchema.parse(JSON.parse(content));
-    if (!sourceIds.length || sourceIds.some((id) => !sources.has(id))) return null;
-    return { answer, sources: [...new Set(sourceIds)].map((id) => sources.get(id)), pendingAction: null };
+    if (!sourceIds.length || new Set(sourceIds).size !== sourceIds.length || sourceIds.some((id) => !sources.has(id))) return null;
+    const references = [...answer.matchAll(/\[(\d+)\](?!\()/g)];
+    if (references.some(([, index]) => Number(index) < 1 || Number(index) > sourceIds.length)) return null;
+    return { answer, sources: sourceIds.map((id) => sources.get(id)), pendingAction: null };
   } catch {
     return null;
   }

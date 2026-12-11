@@ -20,8 +20,13 @@ export function AuthProvider({ children }) {
       cache.clear();
     };
     window.addEventListener('hireflow:unauthorized', staleSession);
-    if (getSession()) {
-      services.getMe().then(({ data }) => { if (active) setUser(data); })
+    const saved = getSession();
+    if (saved) {
+      services.getMe().then(({ data }) => {
+        if (!active || getSession()?.token !== saved.token) return;
+        saveSession({ token: saved.token, user: data });
+        setUser(data);
+      })
         .catch((error) => {
           if (!active) return;
           if (error.status === 401) saveSession(null);

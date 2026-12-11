@@ -1,10 +1,10 @@
 import { ArrowRight, ArrowUp, Bot, Clock3, FileText, Kanban, Plus, ShieldCheck, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ChatMessage, SourcePreview } from '../components/assistant.jsx';
+import { ActionApprovalCard, ChatMessage, SourcePreview } from '../components/assistant.jsx';
 import { Badge, Button, PageHeader } from '../components/ui.jsx';
 import { useAuth, useRecruiter } from '../context/AuthContext.jsx';
-import { keys } from '../hooks/data.js';
+import { keys, usePendingActions } from '../hooks/data.js';
 import { services } from '../services/index.js';
 import { isMock } from '../services/session.js';
 import { errorText } from '../utils/recruitment.js';
@@ -42,6 +42,8 @@ export default function AssistantPage() {
   const [messages, setMessages] = useState(() => savedConversation(storageKey));
   const [draft, setDraft] = useState('');
   const [source, setSource] = useState(null);
+  const [resolved, setResolved] = useState([]);
+  const pending = usePendingActions(recruiter);
   const area = useRef(null);
   const pendingCall = useRef(false);
   const request = useMutation({
@@ -52,6 +54,9 @@ export default function AssistantPage() {
     },
     onSettled() { pendingCall.current = false; },
   });
+  const visibleIds = new Set(messages.map(({ pendingAction }) => pendingAction?.id).filter(Boolean));
+  const recovered = [...new Map([...(pending.data ?? []), ...resolved].map((action) => [action.id, action])).values()]
+    .filter(({ id }) => !visibleIds.has(id));
 
   useEffect(() => {
     if (isMock) {
@@ -74,10 +79,19 @@ export default function AssistantPage() {
     <PageHeader title="AI assistant" description="Ask about recruitment records and policy documents."
       actions={<>{isMock && <Badge>Demo mode</Badge>}
         <Button icon={Plus} disabled={!messages.length || request.isPending} onClick={() => {
-          setMessages([]); setDraft(''); request.reset();
+          setMessages([]); setDraft(''); setResolved([]); request.reset();
         }}>New conversation</Button></>} />
     <div className="surface flex h-[calc(100dvh-218px)] min-h-[390px] flex-col sm:h-[calc(100dvh-184px)]">
       <div ref={area} className="flex-1 overflow-y-auto" role="log" aria-label="Assistant conversation">
+        {recruiter && (recovered.length > 0 || pending.isError) && <section aria-label="Outstanding proposals" className="mx-auto max-w-[920px] px-4 pt-4 sm:px-6">
+          <h2 className="text-sm">Outstanding proposals</h2>
+          {pending.isError && <div className="mt-2 flex flex-wrap items-center gap-2">
+            <p role="alert" className="text-xs text-danger">{errorText(pending.error)}</p><Button onClick={() => pending.refetch()}>Retry</Button>
+          </div>}
+          {recovered.map((action) => <ActionApprovalCard key={action.id} initial={action} onResolved={(result) => {
+            setResolved((current) => [...current.filter(({ id }) => id !== result.id), result]);
+          }} />)}
+        </section>}
         {!messages.length ? <ChatEmptyState recruiter={recruiter} onSend={send} /> :
           <div className="mx-auto grid max-w-[920px] gap-6 p-4 sm:p-6">
             {messages.map((message) => <ChatMessage message={message} key={message.key} onOpen={setSource} />)}

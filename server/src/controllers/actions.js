@@ -5,7 +5,10 @@ import { paginate, requireRecord, send } from '../utils/http.js';
 import { emptyBody, idParams, pageFields } from '../utils/validation.js';
 
 export async function list(req, res) {
-  const result = await paginate(PendingAction, { userId: req.user._id }, z.strictObject(pageFields).parse(req.query));
+  const { status, ...page } = z.strictObject({ ...pageFields, status: z.literal('pending').optional() }).parse(req.query);
+  const filter = { userId: req.user._id };
+  if (status === 'pending') Object.assign(filter, { status, expiresAt: { $gt: new Date() } });
+  const result = await paginate(PendingAction, filter, page);
   result.data = result.data.map(actionView);
   res.json(result);
 }

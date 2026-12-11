@@ -24,14 +24,14 @@ export default function AuditLogsPage() {
   const query = useAudit({ page, limit: 10, search: useDebounce(search), source });
   return <>
     <PageHeader title="Audit logs" description="Review recruitment changes and AI-assisted actions." />
-    {isMock && <div className="mb-3 flex flex-wrap items-center gap-2">
-      <div className="min-w-48 flex-1 sm:max-w-sm"><SearchInput value={search} placeholder="Search candidate, user or action"
-        onChange={(value) => { setSearch(value); setPage(1); }} /></div>
+    <div className="mb-3 flex flex-wrap items-center gap-2">
+      {isMock && <div className="min-w-48 flex-1 sm:max-w-sm"><SearchInput value={search} placeholder="Search candidate, user or action"
+        onChange={(value) => { setSearch(value); setPage(1); }} /></div>}
       <Select aria-label="Filter by activity source" placeholder="All sources"
         options={[{ value: 'manual', text: 'Manual' }, { value: 'ai', text: 'AI-assisted' }]} value={source}
         onChange={(event) => { setSource(event.target.value); setPage(1); }} />
       {(search || source) && <Button variant="ghost" onClick={() => { setSearch(''); setSource(''); setPage(1); }}>Clear filters</Button>}
-    </div>}
+    </div>
     {query.isPending ? <Skeleton /> : query.isError ? <ErrorState error={query.error} retry={query.refetch} /> :
       <DataTable name="Recruitment audit log" columns={columns} rows={query.data.data} pagination={query.data.pagination} setPage={setPage}
         empty={<EmptyState icon={History} title="No activity found" description="Stage changes appear after they are saved or approved." />} />}

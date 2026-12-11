@@ -9,7 +9,6 @@ import { Details, Section, SkillTags } from '../components/recordDetails.jsx';
 import { Avatar, Badge, Button, ConfirmDialog, ErrorState, Menu, MenuItem, Skeleton } from '../components/ui.jsx';
 import { keys, useAudit, useCandidate, useSave } from '../hooks/data.js';
 import { services } from '../services/index.js';
-import { isMock } from '../services/session.js';
 import { date, experience, notice } from '../utils/recruitment.js';
 
 export default function CandidateDetailsPage() {
@@ -18,7 +17,7 @@ export default function CandidateDetailsPage() {
   const recruiter = useRecruiter();
   const [dialog, setDialog] = useState('');
   const query = useCandidate(id);
-  const audit = useAudit({ candidateId: id, limit: 10 }, recruiter && isMock);
+  const audit = useAudit({ candidateId: id, limit: 10 }, recruiter && query.isSuccess);
   const deletion = useSave((candidateId) => services.deleteCandidate(candidateId), {
     invalidate: [keys.candidates, keys.dashboard, keys.actions], success: 'Candidate deleted', onSuccess: () => navigate('/candidates', { replace: true }),
   });
@@ -51,10 +50,11 @@ export default function CandidateDetailsPage() {
       <Section title="Application information"><Details entries={[
         ['Associated job', candidate.jobTitle], ['Experience', experience(candidate.experienceYears)],
         ['Notice period', notice(candidate.noticePeriodDays)], ['Application date', date(candidate.createdAt)],
+        ['Last updated', date(candidate.updatedAt, true)],
       ]} /></Section>
       <Section title="Skills"><SkillTags skills={candidate.skills} /></Section>
       <Section title="Recruiter notes"><p className="whitespace-pre-wrap break-words text-muted">{candidate.notes || 'No notes have been recorded.'}</p></Section>
-      {recruiter && isMock && <div className="md:col-span-2"><Section title="Stage history">
+      {recruiter && <div className="md:col-span-2"><Section title="Stage history">
         {audit.isPending ? <Skeleton rows={2} /> : audit.isError ? <ErrorState error={audit.error} retry={audit.refetch} /> :
           <div className="-mx-5 -my-4"><ActivityRows events={audit.data.data} /></div>}
       </Section></div>}

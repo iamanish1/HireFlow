@@ -30,7 +30,7 @@ export async function seedUsers() {
     const now = new Date();
     const user = await User.findOneAndUpdate({ email: fields.email }, {
       $setOnInsert: { ...fields, role, passwordHash, createdAt: now, updatedAt: now },
-    }, { upsert: true, returnDocument: 'after', timestamps: false });
+    }, { upsert: true, returnDocument: 'after', timestamps: false, runValidators: true });
     if (user.role !== role) throw new Error('Existing seed account has a different role');
     users[role] = user;
   }

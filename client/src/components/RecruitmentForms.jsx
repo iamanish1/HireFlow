@@ -36,7 +36,8 @@ function Fields({ form, specs }) {
       <div key={name} className={full ? 'sm:col-span-2' : undefined}>
         <Field label={title} required={required} hint={hint} error={errors[name]?.message}>{(aria) =>
           type === 'skills' ? <Controller name={name} control={control} render={({ field }) => <SkillsInput {...aria} {...field} />} /> :
-            options ? <Select {...aria} {...register(name)} options={options} placeholder={placeholder} disabled={disabled} /> :
+            options ? <Controller name={name} control={control} render={({ field }) =>
+              <Select {...aria} {...field} options={options} placeholder={placeholder} disabled={disabled} />} /> :
               type === 'textarea' ? <textarea {...aria} {...register(name)} className="control min-h-28 resize-y" rows={4} placeholder={placeholder} /> :
                 <input {...aria} {...register(name)} className="control" type={type} min={type === 'number' ? 0 : undefined}
                   step={step} placeholder={placeholder} />
@@ -55,11 +56,15 @@ const jobFields = [
   { name: 'skills', title: 'Required skills', type: 'skills', full: true },
 ];
 
-function FormDrawer({ form, title, description, specs, mutation, onClose, children, submitText }) {
+function FormDrawer({ form, title, description, specs, mutation, onClose, children, submitText, editing }) {
+  const { isDirty, dirtyFields } = form.formState;
   return <Overlay title={title} description={description} drawer busy={mutation.isPending} onClose={onClose}
     footer={<><Button onClick={onClose} disabled={mutation.isPending}>Cancel</Button>
-      <Button variant="primary" type="submit" form="record-form" busy={mutation.isPending}>{submitText}</Button></>}>
-    <form id="record-form" noValidate onSubmit={form.handleSubmit((fields) => mutation.mutate(fields))}>
+      <Button variant="primary" type="submit" form="record-form" disabled={editing && !isDirty} busy={mutation.isPending}>{submitText}</Button></>}>
+    <form id="record-form" noValidate onSubmit={form.handleSubmit((fields) => {
+      if (mutation.isPending || (editing && !isDirty)) return;
+      mutation.mutate(editing ? Object.fromEntries(Object.entries(fields).filter(([key]) => dirtyFields[key])) : fields);
+    })}>
       {children}
       <Fields form={form} specs={specs} />
       {mutation.error && <p role="alert" className="mt-4 rounded-lg bg-danger-bg p-3 text-danger">{errorText(mutation.error)}</p>}
@@ -73,7 +78,7 @@ export function JobForm({ job, onClose }) {
     invalidate: [keys.jobs, keys.dashboard, keys.candidates], success: job ? 'Job updated' : 'Job created', onSuccess: onClose,
   });
   return <FormDrawer form={form} title={job ? 'Edit job' : 'Create job'} description="Set the role details, requirements, and hiring status."
-    specs={jobFields} mutation={mutation} onClose={onClose} submitText={job ? 'Save changes' : 'Create job'} />;
+    specs={jobFields} mutation={mutation} onClose={onClose} editing={!!job} submitText={job ? 'Save changes' : 'Create job'} />;
 }
 export function CandidateForm({ candidate, jobId, onClose }) {
   const jobs = useJobOptions();
@@ -96,7 +101,7 @@ export function CandidateForm({ candidate, jobId, onClose }) {
     { name: 'notes', title: 'Recruiter notes', type: 'textarea', full: true },
   ];
   return <FormDrawer form={form} title={candidate ? 'Edit candidate' : 'Add candidate'} description="Add application details and track where the candidate is in the pipeline."
-    specs={specs} mutation={mutation} onClose={onClose} submitText={candidate ? 'Save changes' : 'Add candidate'}>
+    specs={specs} mutation={mutation} onClose={onClose} editing={!!candidate} submitText={candidate ? 'Save changes' : 'Add candidate'}>
     {jobs.isError && <div className="mb-4"><ErrorState error={jobs.error} retry={jobs.refetch} /></div>}
     {jobs.isSuccess && !jobs.data.length && <p className="mb-4 text-warning">Create a job before adding a candidate.</p>}
   </FormDrawer>;

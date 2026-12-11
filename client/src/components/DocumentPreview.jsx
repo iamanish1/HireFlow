@@ -29,6 +29,6 @@ export default function DocumentPreview({ id, source, onClose }) {
     </div>}
     {document && !chunks.length && <EmptyState icon={FileText} title="Extracted text unavailable"
       description={document.previewUnavailable ? 'This PDF was added in demo mode. Text extraction runs on the backend in API mode.' :
-        'The document endpoint returns metadata. Relevant excerpts are available through assistant citations.'} />}
+        'This document has no extracted text to display.'} />}
   </Overlay>;
 }

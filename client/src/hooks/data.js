@@ -31,6 +31,11 @@ export const useJob = (id) => useQuery({ queryKey: [keys.jobs, 'detail', id], qu
 export const useCandidate = (id) => useQuery({ queryKey: [keys.candidates, 'detail', id], queryFn: () => services.getCandidate(id), enabled: Boolean(id) });
 export const useDocument = (id) => useQuery({ queryKey: [keys.documents, 'detail', id], queryFn: () => services.getDocument(id), enabled: Boolean(id) });
 export const useAction = (id) => useQuery({ queryKey: [keys.actions, 'detail', id], queryFn: () => services.getAction(id), enabled: Boolean(id) });
+export const usePendingActions = (enabled) => useQuery({
+  queryKey: [keys.actions, 'pending'],
+  queryFn: () => allPages(services.getActions, { status: 'pending' }),
+  enabled,
+});
 export const useJobOptions = () => useQuery({ queryKey: [keys.jobs, 'all'], queryFn: () => allPages(services.getJobs) });
 export const useAllCandidates = (filters) => useQuery({
   queryKey: [keys.candidates, 'all', filters], queryFn: () => allPages(services.getCandidates, filters),
@@ -44,11 +49,11 @@ export function useSave(run, { invalidate = [], success, onSuccess, onError } = 
     async onSuccess(result) {
       await Promise.all(invalidate.map((key) => cache.invalidateQueries({ queryKey: [key] })));
       if (success) toast.success(success);
-      onSuccess?.(result);
+      return onSuccess?.(result);
     },
     onError(error) {
       toast.error(errorText(error));
-      onError?.(error);
+      return onError?.(error);
     },
   });
 }
