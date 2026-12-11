@@ -2,12 +2,13 @@ import { ArrowRight, BriefcaseBusiness, Eye, EyeOff, ShieldCheck, UserRound, Use
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Brand } from '../components/layout.jsx';
 import { Button, ErrorState, Field, IconButton, Select } from '../components/ui.jsx';
-import { demoOptions } from '../services/index.js';
+import { demoOptions, services } from '../services/index.js';
 import { isMock } from '../services/session.js';
 import { loginSchema } from '../utils/forms.js';
 import { errorText, label } from '../utils/recruitment.js';
@@ -25,6 +26,10 @@ export default function LoginPage() {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState(null);
   const [creating, setCreating] = useState(false);
+  const signup = useQuery({
+    queryKey: ['signup-options'], queryFn: services.getSignupOptions,
+    enabled: creating && !isMock,
+  });
   const form = useForm({
     resolver: zodResolver(creating ? setupSchema : loginSchema),
     defaultValues: { name: '', email: '', password: '', role: 'candidate' },
@@ -40,6 +45,7 @@ export default function LoginPage() {
     finally { setBusy(''); }
   }
   async function setUpAccount(fields) {
+    if (!signup.data?.data.roles.includes(fields.role)) return;
     setBusy('form');
     setError(null);
     try { await register(fields); }
@@ -88,11 +94,12 @@ export default function LoginPage() {
                     onClick={() => setVisible(!visible)} className="absolute right-1 top-0.5" />
                 </div>}
               </Field>
+              {creating && signup.isError && <ErrorState error={signup.error} retry={signup.refetch} title="Could not load sign-up options" />}
               {creating && <Field label="Account type" required error={form.formState.errors.role?.message}>{(props) =>
-                <Select {...props} {...form.register('role')} options={['candidate', 'recruiter']} />}
+                <Select {...props} {...form.register('role')} options={signup.data?.data.roles ?? ['candidate']} disabled={!signup.isSuccess} />}
               </Field>}
               {error && <p role="alert" className="rounded-lg bg-danger-bg p-3 text-danger">{errorText(error)}</p>}
-              <Button type="submit" variant="primary" busy={busy === 'form'} disabled={!!busy} icon={ArrowRight}>
+              <Button type="submit" variant="primary" busy={busy === 'form'} disabled={!!busy || (creating && !signup.isSuccess)} icon={ArrowRight}>
                 {creating ? 'Create account' : 'Sign in'}
               </Button>
             </form>

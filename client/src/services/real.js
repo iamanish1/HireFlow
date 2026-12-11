@@ -33,6 +33,7 @@ const candidateResult = (request) => request.then((response) => mapData(response
 
 export const real = {
   login: ({ email, password }) => api.post('/auth/login', { email, password }),
+  getSignupOptions: () => api.get('/auth/signup-options'),
   register: ({ name, email, password, role }) => api.post('/auth/register', { name, email, password, role }),
   getMe: () => api.get('/auth/me'),
   getMyApplications: () => api.get('/auth/applications'),

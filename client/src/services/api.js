@@ -11,6 +11,7 @@ export class ServiceError extends Error {
 
 export function apiBaseURL(value) {
   const input = value?.trim() || 'http://localhost:5000';
+  if (input === '/api') return input;
   let url;
   try {
     url = new URL(input);

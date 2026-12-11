@@ -1,5 +1,7 @@
 # HireFlow AI
 
+See [Render deployment](docs/DEPLOYMENT.md) to run the frontend and API as one free service.
+
 HireFlow AI is a recruitment assessment project. The backend signs users in, manages jobs and candidates, imports messy CSVs, retrieves policy documents, and uses Groq tool calling to answer questions and propose stage changes for a recruiter to approve. The frontend and backend install independently.
 
 ## Setup

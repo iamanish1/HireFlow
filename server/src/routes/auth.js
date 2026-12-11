@@ -1,10 +1,11 @@
 import { Router } from 'express';
 import { rateLimit } from 'express-rate-limit';
-import { apply, login, me, myApplications, openJobs, register } from '../controllers/auth.js';
+import { apply, login, me, myApplications, openJobs, register, signupOptions } from '../controllers/auth.js';
 import { authorize } from '../middleware/authorize.js';
 
 export function authRoutes(config, authenticate) {
   const router = Router();
+  router.get('/signup-options', signupOptions(config));
   router.post('/login', rateLimit({
     windowMs: 15 * 60_000, limit: 20, standardHeaders: 'draft-8', legacyHeaders: false,
     message: { success: false, message: 'Too many login attempts. Try again later.' },

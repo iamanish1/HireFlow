@@ -7,6 +7,10 @@ const optionalValue = z.preprocess((value) => value === '' ? undefined : value, 
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  SERVE_CLIENT: z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
+  ALLOW_RECRUITER_SIGNUP: z.enum(['true', 'false']).optional().transform((value) =>
+    value === undefined ? undefined : value === 'true'),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(3).default(0),
   CLIENT_ORIGIN: z.url({ protocol: /^https?$/ })
     .transform((url) => new URL(url).origin)
     .default('http://localhost:5173'),
@@ -22,7 +26,7 @@ const envSchema = z.object({
 
 export function loadEnv() {
   const result = envSchema.safeParse({
-    ...process.env, CLIENT_ORIGIN: process.env.CLIENT_ORIGIN ?? process.env.CLIENT_URL,
+    ...process.env, CLIENT_ORIGIN: process.env.CLIENT_ORIGIN ?? process.env.CLIENT_URL ?? process.env.RENDER_EXTERNAL_URL,
   });
   if (!result.success) {
     const keys = result.error.issues.map(({ path }) => path.join('.'));

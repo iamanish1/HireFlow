@@ -15,11 +15,19 @@ const registrationSchema = z.strictObject({
 });
 const dummyHash = bcrypt.hashSync('unused login comparison value', 12);
 const publicUser = ({ _id, name, email, role }) => ({ id: String(_id), name, email, role });
+const recruiterSignupAllowed = (config) => config.ALLOW_RECRUITER_SIGNUP ?? config.NODE_ENV !== 'production';
+
+export function signupOptions(config) {
+  return (_req, res) => send(res, { roles: recruiterSignupAllowed(config) ? ['candidate', 'recruiter'] : ['candidate'] });
+}
 
 export function register(config) {
   return async (req, res) => {
     if (!config.JWT_SECRET) throw new HttpError(503, 'Account creation is unavailable.');
     const { name, email, password, role } = registrationSchema.parse(req.body);
+    if (role === 'recruiter' && !recruiterSignupAllowed(config)) {
+      throw new HttpError(403, 'Recruiter accounts are provisioned by the workspace operator.');
+    }
     const user = await User.create({ name, email, passwordHash: await bcrypt.hash(password, 12), role });
     res.status(201).json({ success: true, token: generateToken(user._id, config), user: publicUser(user) });
   };
