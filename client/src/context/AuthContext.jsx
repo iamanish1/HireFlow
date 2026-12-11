@@ -1,0 +1,57 @@
+import { createContext, useContext, useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { services } from '../services/index.js';
+import { getSession, saveSession } from '../services/session.js';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const cache = useQueryClient();
+  const [user, setUser] = useState(null);
+  const [restoring, setRestoring] = useState(() => !!getSession());
+  const [restoreError, setRestoreError] = useState(null);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    const staleSession = () => {
+      setUser(null);
+      setRestoring(false);
+      cache.clear();
+    };
+    window.addEventListener('hireflow:unauthorized', staleSession);
+    if (getSession()) {
+      services.getMe().then(({ data }) => { if (active) setUser(data); })
+        .catch((error) => {
+          if (!active) return;
+          if (error.status === 401) saveSession(null);
+          else setRestoreError(error);
+        })
+        .finally(() => { if (active) setRestoring(false); });
+    }
+    return () => { active = false; window.removeEventListener('hireflow:unauthorized', staleSession); };
+  }, [cache, retry]);
+
+  async function login(credentials) {
+    const session = await services.login(credentials);
+    cache.clear();
+    saveSession({ token: session.token, user: session.user });
+    setUser(session.user);
+  }
+
+  async function logout() {
+    await services.logout();
+    cache.clear();
+    setUser(null);
+    setRestoreError(null);
+    setRestoring(false);
+  }
+
+  return <AuthContext.Provider value={{ user, restoring, restoreError, login, logout,
+    retrySession: () => { setRestoreError(null); setRestoring(true); setRetry((value) => value + 1); } }}>
+    {children}
+  </AuthContext.Provider>;
+}
+
+export const useAuth = () => useContext(AuthContext);
+export const useRecruiter = () => useAuth().user?.role === 'recruiter';

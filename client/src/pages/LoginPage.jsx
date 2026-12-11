@@ -1,0 +1,75 @@
+import { ArrowRight, BriefcaseBusiness, Eye, EyeOff, ShieldCheck, UserRound, Users } from 'lucide-react';
+import { useState } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useAuth } from '../context/AuthContext.jsx';
+import { Brand } from '../components/layout.jsx';
+import { Button, ErrorState, Field, IconButton } from '../components/ui.jsx';
+import { demoOptions } from '../services/index.js';
+import { loginSchema } from '../utils/forms.js';
+import { errorText, label } from '../utils/recruitment.js';
+
+export default function LoginPage() {
+  const { user, restoring, restoreError, retrySession, login, logout } = useAuth();
+  const { state } = useLocation();
+  const [visible, setVisible] = useState(false);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState(null);
+  const form = useForm({ resolver: zodResolver(loginSchema), defaultValues: { email: '', password: '' } });
+  if (user) return <Navigate replace to={state?.from?.startsWith('/') && !state.from.startsWith('//') ? state.from : '/dashboard'} />;
+
+  async function signIn({ email, password }, source = 'form') {
+    setBusy(source);
+    setError(null);
+    try { await login({ email, password }); }
+    catch (failure) { setError(failure); }
+    finally { setBusy(''); }
+  }
+  return <div className="grid min-h-dvh bg-white lg:grid-cols-[.92fr_1fr]">
+    <aside className="flex flex-col bg-sidebar px-6 py-5 text-canvas lg:min-h-dvh lg:px-14 lg:py-10 xl:px-20">
+      <Brand light />
+      <div className="my-auto hidden max-w-[420px] py-14 lg:block">
+        <h1 className="text-[36px] leading-[1.15]">Your recruitment workspace</h1>
+        <p className="mt-4 max-w-sm text-base leading-7 text-sidebar-muted">Manage openings, track candidates, and keep hiring decisions tied to the evidence.</p>
+        <div className="mt-10 grid gap-0 rounded-xl border border-sidebar-border bg-white/3">
+          {[[BriefcaseBusiness, 'Track job openings'], [Users, 'Move candidates through your pipeline'], [ShieldCheck, 'Review AI-proposed changes']].map(([Icon, text]) =>
+            <div key={text} className="flex items-center gap-3 border-b border-sidebar-border px-4 py-3.5 last:border-0">
+              <span className="grid size-8 place-items-center rounded-md bg-primary-500/20 text-primary-200"><Icon size={16} aria-hidden /></span>
+              <span className="text-sm font-medium">{text}</span>
+            </div>)}
+        </div>
+      </div>
+    </aside>
+    <main className="grid place-items-center px-6 py-10 sm:py-16">
+      <div className="w-full max-w-[390px]">
+        <h1>Sign in to HireFlow</h1>
+        <p className="mt-2 text-muted">Use your work account to open the hiring workspace.</p>
+        {restoring ? <p role="status" className="mt-6 text-muted">Checking session…</p> : restoreError ?
+          <div className="mt-6"><ErrorState error={restoreError} retry={retrySession} /><Button className="mt-3" onClick={logout}>Clear session</Button></div> :
+          <>
+            <form className="mt-8 grid gap-4" noValidate onSubmit={form.handleSubmit((input) => signIn(input))}>
+              <Field label="Email address" required error={form.formState.errors.email?.message}>{(props) =>
+                <input {...props} {...form.register('email')} className="control" autoComplete="username" type="email" placeholder="you@company.com" />}
+              </Field>
+              <Field label="Password" required error={form.formState.errors.password?.message}>{(props) =>
+                <div className="relative">
+                  <input {...props} {...form.register('password')} className="control pr-12" autoComplete="current-password" type={visible ? 'text' : 'password'} />
+                  <IconButton icon={visible ? EyeOff : Eye} label={visible ? 'Hide password' : 'Show password'}
+                    onClick={() => setVisible(!visible)} className="absolute right-1 top-0.5" />
+                </div>}
+              </Field>
+              {error && <p role="alert" className="rounded-lg bg-danger-bg p-3 text-danger">{errorText(error)}</p>}
+              <Button type="submit" variant="primary" busy={busy === 'form'} disabled={!!busy} icon={ArrowRight}>Sign in</Button>
+            </form>
+            {demoOptions().length > 0 && <div className="mt-7 border-t border-line pt-5">
+              <h2 className="text-sm">Demo access</h2>
+              <p className="mb-3 mt-1 text-xs text-muted">Choose a role to explore the workspace with fictional data.</p>
+              <div className="grid grid-cols-2 gap-2">{demoOptions().map((account) => <Button key={account.role} icon={UserRound}
+                busy={busy === account.role} disabled={!!busy} onClick={() => signIn(account, account.role)}>{label(account.role)}</Button>)}</div>
+            </div>}
+          </>}
+      </div>
+    </main>
+  </div>;
+}

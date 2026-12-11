@@ -46,7 +46,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-The existing frontend runs at http://localhost:5173. The backend runs at http://localhost:5000. Set `VITE_API_BASE_URL` in the client environment if the API origin changes. Use `npm.cmd start` from `server/` to run without nodemon.
+The frontend runs at http://localhost:5173 and defaults to a standalone mock workspace with Recruiter and Viewer demo access. See the [frontend guide](docs/FRONTEND.md) for demo workflows, testing, and API integration. The backend runs at http://localhost:5000. Use `npm.cmd start` from `server/` to run without nodemon.
 
 ## Use the API
 

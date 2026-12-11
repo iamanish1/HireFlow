@@ -2,7 +2,58 @@
 
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
-  --color-primary: #6366F1;
+  --color-primary-900: #312E81;
+  --color-primary-800: #3730A3;
+  --color-primary-700: #4338CA;
+  --color-primary-600: #4F46E5;
+  --color-primary-500: #6366F1;
+  --color-primary-400: #818CF8;
+  --color-primary-300: #A5B4FC;
+  --color-primary-200: #C7D2FE;
+  --color-primary-100: #E0E7FF;
+  --color-primary-50: #EEF2FF;
   --color-sidebar: #111827;
+  --color-sidebar-border: #374151;
+  --color-sidebar-muted: #94A3B8;
   --color-canvas: #F8FAFC;
+  --color-surface: #FFFFFF;
+  --color-subtle: #F1F5F9;
+  --color-ink: #111827;
+  --color-muted: #64748B;
+  --color-line: #E2E8F0;
+  --color-success: #15803D;
+  --color-success-bg: #F0FDF4;
+  --color-warning: #B45309;
+  --color-warning-bg: #FFFBEB;
+  --color-danger: #DC2626;
+  --color-danger-bg: #FEF2F2;
+}
+
+@layer base {
+  body { @apply bg-canvas text-ink font-sans text-sm antialiased; }
+  button:not(:disabled), summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-primary-500); outline-offset: 3px; }
+  h1 { @apply text-[28px] font-semibold leading-tight tracking-[-.035em]; }
+  h2 { @apply text-lg font-semibold leading-snug tracking-[-.022em]; }
+  h3 { @apply text-base font-semibold leading-snug; }
+  ::selection { background: var(--color-primary-100); color: var(--color-primary-900); }
+}
+
+@layer components {
+  .surface { @apply rounded-[10px] border border-line bg-surface; }
+  .control { @apply min-h-10 w-full rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100 disabled:opacity-50; }
+  .dialog-backdrop::backdrop { background: rgb(17 24 39 / .54); }
+  .table-body tbody tr:hover { background: var(--color-canvas); }
+  .chat-prose p, .chat-prose ul, .chat-prose ol, .chat-prose table { @apply my-3; }
+  .chat-prose p:first-child { @apply mt-0; }
+  .chat-prose li { @apply ml-5; }
+  .chat-prose ul { @apply list-disc; }
+  .chat-prose ol { @apply list-decimal; }
+  .chat-prose th, .chat-prose td { @apply border border-line px-3 py-2 text-left; }
+  .chat-prose th { @apply bg-subtle; }
+  .chat-prose a { @apply font-medium text-primary-700 underline; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
