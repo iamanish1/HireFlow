@@ -95,7 +95,10 @@ export default function LoginPage() {
                 </div>}
               </Field>
               {creating && signup.isError && <ErrorState error={signup.error} retry={signup.refetch} title="Could not load sign-up options" />}
-              {creating && <Field label="Account type" required error={form.formState.errors.role?.message}>{(props) =>
+              {creating && <Field label="Account type" required error={form.formState.errors.role?.message}
+                hint={signup.isSuccess && !signup.data.data.roles.includes('recruiter')
+                  ? 'Recruiters need a workspace account. If you already have one, go back to sign in.'
+                  : undefined}>{(props) =>
                 <Select {...props} {...form.register('role')} options={signup.data?.data.roles ?? ['candidate']} disabled={!signup.isSuccess} />}
               </Field>}
               {error && <p role="alert" className="rounded-lg bg-danger-bg p-3 text-danger">{errorText(error)}</p>}

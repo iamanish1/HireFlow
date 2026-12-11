@@ -8,6 +8,8 @@ HireFlow uses one Free Node web service on Render. Express serves the React buil
 - Keep `server/.env` and `client/.env` local. Render generates a new JWT secret. Use a rotated Groq key if you enable AI. Add it only in the service's **Environment** settings as `GROQ_API_KEY`.
 - Public signup creates Candidate accounts. Recruiter signup is disabled on the Blueprint because Recruiters can access shared applicant records. Seed a recruiter in the target Atlas database using the existing script and your own chosen credentials. Do this from a trusted local terminal with the deployment URI and private seed values in the terminal environment. The script preserves existing accounts and passwords. Add your local outbound IP in Atlas if you run the seed from your machine.
 
+For a disposable demo database with fictional records, you can enable Recruiter sign-up by setting `ALLOW_RECRUITER_SIGNUP=true` on the Render service and choosing **Save and deploy**. Any visitor can then sign up as a Recruiter. The sign-up form reads the available roles from `/api/auth/signup-options`. If you want to keep this setting across Blueprint syncs, set it in the demo branch's `render.yaml` as well.
+
 ## Deploy
 
 1. Review and commit the deployment files, then push the commit to your repository.
@@ -15,6 +17,14 @@ HireFlow uses one Free Node web service on Render. Express serves the React buil
 3. Allowlist Render's outbound ranges in Atlas. If the first startup fails before the Atlas allowlist is ready, retry the deploy from the Render dashboard after adding them.
 4. Open the service URL and check `/api/health`. Sign in as the seeded Recruiter, and refresh a route such as `/dashboard` to verify the React routing fallback.
 5. To enable AI, set `GROQ_API_KEY` on the Render service and redeploy. The Blueprint sets `GROQ_MODEL=openai/gpt-oss-20b`. Recruitment workflows work without the key.
+
+## When the build succeeds but MongoDB startup fails
+
+If Render logs `Build successful` followed by `Could not reach MongoDB`, check the runtime database configuration before changing the build command.
+
+1. In Render, open **hireflow-ai → Connect → Outbound** and copy every listed CIDR range. In the same Atlas project as your cluster, open **Network Access → IP Access List** and add each range separately. Wait until the entries are active. A working connection from your laptop only verifies laptop access. [Render outbound ranges](https://render.com/docs/outbound-ip-addresses)
+2. In the Render service's **Environment** tab, set `MONGODB_URI` to the complete Atlas **Connect → Drivers** string. Enter the string as the value, without a `MONGODB_URI=` prefix or surrounding quotes, and include the intended database name. Use the Atlas database user's credentials. [Connect Render to MongoDB Atlas](https://render.com/docs/connect-to-mongodb-atlas)
+3. Save and deploy again. Look for the API listening message, then open `/api/health` on your Render service URL. If startup still fails, check that the cluster is active and compare the new error message. Authentication and DNS errors have separate startup messages.
 
 ### Optional local seed against Atlas
 
