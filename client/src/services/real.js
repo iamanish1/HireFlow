@@ -33,8 +33,9 @@ const candidateResult = (request) => request.then((response) => mapData(response
 
 export const real = {
   login: ({ email, password }) => api.post('/auth/login', { email, password }),
-  register: ({ name, email, password, setupCode }) => api.post('/auth/register', { name, email, password, setupCode }),
+  register: ({ name, email, password, role }) => api.post('/auth/register', { name, email, password, role }),
   getMe: () => api.get('/auth/me'),
+  getMyApplications: () => api.get('/auth/applications'),
   logout: async () => saveSession(null),
   getJobs: (filters) => listing('/jobs', filters),
   getJob: (id) => api.get(record('/jobs', id)),

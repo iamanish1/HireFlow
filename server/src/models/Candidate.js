@@ -14,6 +14,7 @@ const schema = new mongoose.Schema({
   stage: { type: String, enum: stages, default: 'applied', index: true },
   notes: String,
   createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  accountId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', index: true },
 }, { timestamps: true, optimisticConcurrency: true });
 
 schema.index({ email: 1, jobId: 1 }, { unique: true });

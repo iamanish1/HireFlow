@@ -13,8 +13,6 @@ const envSchema = z.object({
   MONGODB_URI: z.string().regex(/^mongodb(?:\+srv)?:\/\/[^/]/),
   MONGODB_DNS_SERVER: z.union([z.ipv4(), z.ipv6()]).optional(),
   JWT_SECRET: z.string().refine((value) => Buffer.byteLength(value) >= 32),
-  ACCOUNT_SETUP_CODE: z.preprocess((value) => value === '' ? undefined : value, z.string().trim().min(24).max(128).optional()),
-  RECRUITER_SETUP_CODE: z.preprocess((value) => value === '' ? undefined : value, z.string().trim().min(24).max(128).optional()),
   JWT_EXPIRES_IN: z.string().regex(/^[1-9]\d{0,3}[smhd]$/).default('1d'),
   GROQ_API_KEY: optionalValue,
   GROQ_MODEL: optionalValue,
@@ -29,9 +27,6 @@ export function loadEnv() {
   if (!result.success) {
     const keys = result.error.issues.map(({ path }) => path.join('.'));
     throw new Error('Missing or invalid environment variables: ' + keys.join(', '));
-  }
-  if (result.data.RECRUITER_SETUP_CODE && result.data.RECRUITER_SETUP_CODE === result.data.ACCOUNT_SETUP_CODE) {
-    throw new Error('Recruiter and Viewer setup codes must be different');
   }
   return result.data;
 }

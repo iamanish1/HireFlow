@@ -7,44 +7,26 @@ const api = 'http://127.0.0.1:5190/api';
 const recruiter = { email: 'recruiter@hireflow.test', password: 'browser-test-recruiter' };
 const viewer = { email: 'viewer@hireflow.test', password: 'browser-test-viewer' };
 
-test('sets up a personal Recruiter account and signs in with its own credentials', async ({ page }) => {
-  const credentials = { email: 'personal-recruiter@example.test', password: 'Personal recruiter test password' };
-  await page.goto('/login');
-  await page.getByRole('button', { name: 'Create an account' }).click();
-  await page.getByLabel('Full name').fill('Personal Recruiter');
-  await page.getByLabel('Email address').fill(credentials.email);
-  await page.locator('input[autocomplete=new-password]').fill(credentials.password);
-  await page.getByLabel('Workspace setup code').fill('isolated-browser-recruiter-setup-code');
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Create job' })).toBeVisible();
-  await page.getByRole('banner').getByRole('button', { name: 'Account menu' }).click();
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await signIn(page, credentials);
-  await expect(page.getByRole('button', { name: 'Create job' })).toBeVisible();
-});
-
-test('sets up a personal Viewer account and signs back in with the chosen password', async ({ page, request }) => {
-  const credentials = { email: 'personal-account@example.test', password: 'Personal test account password' };
-  await page.goto('/login');
-  await page.getByRole('button', { name: 'Create an account' }).click();
-  await page.getByLabel('Full name').fill('Personal Account');
-  await page.getByLabel('Email address').fill(credentials.email);
-  await page.locator('input[autocomplete=new-password]').fill(credentials.password);
-  await page.getByLabel('Workspace setup code').fill('invalid');
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Invalid workspace setup code');
-  await page.getByLabel('Workspace setup code').fill('isolated-browser-account-setup-code');
-  await page.getByRole('button', { name: 'Create account', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Recruitment overview' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Create job' })).toHaveCount(0);
-  await page.getByRole('banner').getByRole('button', { name: 'Account menu' }).click();
-  await page.getByRole('button', { name: 'Sign out' }).click();
-  await signIn(page, credentials);
-  const denied = await request.post(api + '/auth/register', {
-    data: { ...credentials, name: 'Personal Account', setupCode: 'isolated-browser-account-setup-code', role: 'recruiter' },
+for (const role of ['candidate', 'recruiter']) {
+  test('signs up without a code as ' + role, async ({ page, request }) => {
+    const credentials = { email: role + '-signup@example.test', password: 'Personal test account password' };
+    await page.goto('/login');
+    await page.getByRole('button', { name: 'Create an account' }).click();
+    await page.getByLabel('Full name').fill('New account');
+    await page.getByLabel('Email address').fill(credentials.email);
+    await page.locator('input[autocomplete=new-password]').fill(credentials.password);
+    await page.getByLabel('Account type').selectOption(role);
+    await expect(page.getByLabel('Workspace setup code')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Create account', exact: true }).click();
+    const heading = role === 'candidate' ? 'My applications' : 'Recruiter approval pending';
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+    const token = await sessionToken(page);
+    expect((await request.get(api + '/candidates', { headers: bearer(token) })).status()).toBe(403);
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await signIn(page, credentials, heading);
   });
-  expect(denied.status()).toBe(400);
-});
+}
+
 const fixture = fileURLToPath(new URL('../../sample-data/messy-candidates.csv', import.meta.url));
 
 async function signIn(page, account = recruiter, landing = 'Recruitment overview') {

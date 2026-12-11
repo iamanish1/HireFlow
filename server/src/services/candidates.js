@@ -30,6 +30,7 @@ export async function pipelineCounts(filter = {}) {
 
 export async function changeStage(candidate, changes, { session, userId, actionId }) {
   const before = candidate.stage;
+  if (changes.email && changes.email !== candidate.email) candidate.accountId = undefined;
   candidate.set(changes);
   if (candidate.isModified()) await candidate.save({ session });
   if (before !== candidate.stage) {

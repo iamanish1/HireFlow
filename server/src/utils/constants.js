@@ -1,4 +1,4 @@
-export const roles = ['recruiter', 'viewer'];
+export const roles = ['recruiter', 'viewer', 'candidate'];
 export const stages = ['applied', 'screening', 'interview', 'offer', 'hired', 'rejected'];
 export const jobStatuses = ['open', 'closed', 'draft'];
 export const employmentTypes = ['full-time', 'part-time', 'internship', 'contract'];

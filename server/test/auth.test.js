@@ -59,6 +59,32 @@ const answer = (content, sourceIds) => ({ choices: [{ message: {
 } }] });
 
 describe('authentication and recruitment APIs', () => {
+  it('isolates Candidate data and grants recruiter access only after administrator approval', async () => {
+    const jobId = await makeJob('Candidate portal job');
+    const email = 'portal@example.test';
+    const id = await makeCandidate(jobId, email);
+    const signup = (role, email) => api.post('/api/auth/register').send({
+      role, email, name: 'Portal User', password: 'Long portal test password',
+    }).expect(201);
+    const { body: candidate } = await signup('candidate', email);
+    await auth(api.get('/api/candidates'), candidate.token).expect(403);
+    await auth(api.get('/api/auth/applications'), candidate.token).expect(200, { success: true, data: [] });
+    await Candidate.updateOne({ _id: id }, { $set: { accountId: candidate.user.id } });
+    const linked = await auth(api.get('/api/auth/applications'), candidate.token).expect(200);
+    expect(linked.body.data).toHaveLength(1);
+    expect(linked.body.data[0]).toMatchObject({ _id: id, jobTitle: 'Candidate portal job' });
+    expect(linked.body.data[0]).not.toHaveProperty('email');
+    await auth(api.patch('/api/candidates/' + id)).send({ email: 'edited@example.test' }).expect(200);
+    await auth(api.get('/api/auth/applications'), candidate.token).expect(200, { success: true, data: [] });
+
+    const { body: pending } = await signup('recruiter', 'pending@example.test');
+    expect(pending.user.pendingApproval).toBe(true);
+    await auth(api.get('/api/jobs'), pending.token).expect(403);
+    await auth(api.post('/api/jobs'), pending.token).send({ title: 'Denied' }).expect(403);
+    await User.updateOne({ _id: pending.user.id }, { $set: { recruiterApproved: true } });
+    await auth(api.get('/api/jobs'), pending.token).expect(200);
+  });
+
   it('normalizes login email, hides the hash and returns current user', async () => {
     const { body } = await api.post('/api/auth/login').send({ email: ' RECRUITER@EXAMPLE.TEST ', password }).expect(200);
     expect(body.user).toEqual({ id: String(recruiter._id), name: 'Recruiter', email: recruiter.email, role: 'recruiter' });

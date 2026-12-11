@@ -12,8 +12,6 @@ const env = {
   GROQ_API_KEY: '', GROQ_MODEL: '', RECRUITER_EMAIL: 'recruiter@hireflow.test',
   VIEWER_EMAIL: 'viewer@hireflow.test', RECRUITER_PASSWORD: 'browser-test-recruiter',
   VIEWER_PASSWORD: 'browser-test-viewer', ACTION_EXPIRY_MINUTES: '10',
-  ACCOUNT_SETUP_CODE: 'isolated-browser-account-setup-code',
-  RECRUITER_SETUP_CODE: 'isolated-browser-recruiter-setup-code',
 };
 Object.assign(process.env, env);
 const { loadEnv } = await import('../../src/config/env.js');

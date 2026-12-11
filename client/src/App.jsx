@@ -4,6 +4,7 @@ import { useAuth, useRecruiter } from './context/AuthContext.jsx';
 import AppShell from './components/layout.jsx';
 import { Button, ErrorState, Skeleton } from './components/ui.jsx';
 import LoginPage from './pages/LoginPage.jsx';
+import AccountPage from './pages/AccountPage.jsx';
 import NotFoundPage, { UnauthorizedPage } from './pages/NotFoundPage.jsx';
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx'));
@@ -28,11 +29,17 @@ export function ProtectedRoute() {
 export function RoleProtectedRoute() {
   return useRecruiter() ? <Outlet /> : <Navigate to="/403" replace />;
 }
+function WorkspaceRoute() {
+  const { user } = useAuth();
+  return user.role === 'candidate' || user.pendingApproval ? <Navigate to="/account" replace /> : <Outlet />;
+}
 
 export default function App() {
   return <Suspense fallback={<div className="mx-auto max-w-4xl p-6"><Skeleton /></div>}><Routes>
     <Route path="/login" element={<LoginPage />} />
-    <Route element={<ProtectedRoute />}><Route element={<AppShell />}>
+    <Route element={<ProtectedRoute />}>
+      <Route path="account" element={<AccountPage />} />
+      <Route element={<WorkspaceRoute />}><Route element={<AppShell />}>
       <Route index element={<Navigate to="/dashboard" replace />} />
       <Route path="dashboard" element={<DashboardPage />} />
       <Route path="jobs" element={<JobsPage />} />
@@ -45,6 +52,6 @@ export default function App() {
       <Route element={<RoleProtectedRoute />}><Route path="audit-logs" element={<AuditLogsPage />} /></Route>
       <Route path="403" element={<UnauthorizedPage />} />
       <Route path="*" element={<NotFoundPage />} />
-    </Route></Route>
+    </Route></Route></Route>
   </Routes></Suspense>;
 }

@@ -13,7 +13,7 @@ import { dashboard, auditLogs } from '../controllers/dashboard.js';
 import { chat } from '../controllers/chat.js';
 import { importCandidates } from '../services/csv.js';
 import { objectId } from '../utils/validation.js';
-import { send } from '../utils/http.js';
+import { HttpError, send } from '../utils/http.js';
 
 const recruiter = authorize('recruiter');
 const importBody = z.strictObject({ jobId: objectId });
@@ -22,7 +22,12 @@ export function apiRoutes(config, complete) {
   const router = Router();
   const auth = authenticate(config.JWT_SECRET);
   router.use('/auth', authRoutes(config, auth));
-  router.use(['/jobs', '/candidates', '/documents', '/chat', '/actions', '/dashboard', '/audit-logs'], auth);
+  router.use(['/jobs', '/candidates', '/documents', '/chat', '/actions', '/dashboard', '/audit-logs'], auth, (req, _res, next) => {
+    if (req.user.role === 'recruiter' && req.user.recruiterApproved === false) {
+      throw new HttpError(403, 'Recruiter access is awaiting administrator approval.');
+    }
+    authorize('recruiter', 'viewer')(req, _res, next);
+  });
 
   router.get('/jobs', jobs.list);
   router.post('/jobs', recruiter, jobs.create);

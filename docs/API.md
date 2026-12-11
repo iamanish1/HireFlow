@@ -15,7 +15,8 @@ Base URL for development is `http://localhost:5000/api`. Except for health and l
 | --- | --- | --- | --- |
 | GET `/health` | Public | — | `{"status":"ok"}` |
 | POST `/auth/login` | Public | `{email,password}` | Top-level `{success:true,token,user:{id,name,email,role}}` |
-| POST `/auth/register` | Workspace setup code | `{name,email,password,setupCode}` | 201 with the login response shape and the role assigned by the setup code |
+| POST `/auth/register` | Public | `{name,email,password,role}`, with `role` set to `candidate` or `recruiter` | 201 with the login response shape. New recruiters have `pendingApproval: true` and cannot access workspace APIs |
+| GET `/auth/applications` | Candidate | — | Linked applications with job title, stage, and application date |
 | GET `/auth/me` | Any | — | `{id,name,email,role}` |
 | GET `/jobs` | Any | `page`, `limit`, optional `search` (title/department), `status` | Paginated jobs |
 | GET `/jobs/:id` | Any | — | Job |

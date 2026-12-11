@@ -6,7 +6,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Brand } from '../components/layout.jsx';
-import { Button, ErrorState, Field, IconButton } from '../components/ui.jsx';
+import { Button, ErrorState, Field, IconButton, Select } from '../components/ui.jsx';
 import { demoOptions } from '../services/index.js';
 import { isMock } from '../services/session.js';
 import { loginSchema } from '../utils/forms.js';
@@ -15,7 +15,7 @@ import { errorText, label } from '../utils/recruitment.js';
 const setupSchema = loginSchema.extend({
   name: z.string().trim().min(1, 'Enter your name').max(100),
   password: loginSchema.shape.password.refine((value) => value.length >= 12, 'Use at least 12 characters'),
-  setupCode: z.string().trim().min(1, 'Enter the workspace setup code').max(128),
+  role: z.enum(['recruiter', 'candidate']),
 });
 
 export default function LoginPage() {
@@ -27,9 +27,10 @@ export default function LoginPage() {
   const [creating, setCreating] = useState(false);
   const form = useForm({
     resolver: zodResolver(creating ? setupSchema : loginSchema),
-    defaultValues: { name: '', email: '', password: '', setupCode: '' },
+    defaultValues: { name: '', email: '', password: '', role: 'candidate' },
   });
-  if (user) return <Navigate replace to={state?.from?.startsWith('/') && !state.from.startsWith('//') ? state.from : '/dashboard'} />;
+  if (user) return <Navigate replace to={user.role === 'candidate' || user.pendingApproval ? '/account' :
+    state?.from?.startsWith('/') && !state.from.startsWith('//') ? state.from : '/dashboard'} />;
 
   async function signIn({ email, password }, source = 'form') {
     setBusy(source);
@@ -46,7 +47,7 @@ export default function LoginPage() {
     finally { setBusy(''); }
   }
   function toggleSetup() {
-    form.reset({ name: '', email: form.getValues('email'), password: '', setupCode: '' });
+    form.reset({ name: '', email: form.getValues('email'), password: '', role: 'candidate' });
     setError(null);
     setVisible(false);
     setCreating(!creating);
@@ -69,7 +70,7 @@ export default function LoginPage() {
     <main className="grid place-items-center px-6 py-10 sm:py-16">
       <div className="w-full max-w-[390px]">
         <h1>{creating ? 'Create your HireFlow account' : 'Sign in to HireFlow'}</h1>
-        <p className="mt-2 text-muted">{creating ? 'Choose your credentials and enter the setup code from your workspace administrator.' : 'Use your work account to open the hiring workspace.'}</p>
+        <p className="mt-2 text-muted">{creating ? 'Choose your account type and create your sign-in credentials.' : 'Use your account to sign in to HireFlow.'}</p>
         {restoring ? <p role="status" className="mt-6 text-muted">Checking session…</p> : restoreError ?
           <div className="mt-6"><ErrorState error={restoreError} retry={retrySession} /><Button className="mt-3" onClick={logout}>Clear session</Button></div> :
           <>
@@ -87,8 +88,9 @@ export default function LoginPage() {
                     onClick={() => setVisible(!visible)} className="absolute right-1 top-0.5" />
                 </div>}
               </Field>
-              {creating && <Field label="Workspace setup code" required error={form.formState.errors.setupCode?.message}>{(props) =>
-                <input {...props} {...form.register('setupCode')} className="control" type="password" autoComplete="off" />}
+              {creating && <Field label="Account type" required error={form.formState.errors.role?.message}
+                hint="Recruiter accounts require administrator approval.">{(props) =>
+                <Select {...props} {...form.register('role')} options={['candidate', 'recruiter']} />}
               </Field>}
               {error && <p role="alert" className="rounded-lg bg-danger-bg p-3 text-danger">{errorText(error)}</p>}
               <Button type="submit" variant="primary" busy={busy === 'form'} disabled={!!busy} icon={ArrowRight}>
