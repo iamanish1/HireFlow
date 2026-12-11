@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-primary: #6366F1;
+  --color-sidebar: #111827;
+  --color-canvas: #F8FAFC;
+}
