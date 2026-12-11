@@ -16,7 +16,7 @@ describe('Express API', () => {
   it('returns JSON for an unknown route', async () => {
     await request(app)
       .get('/api/missing')
-      .expect(404, { error: { message: 'Route not found' } });
+      .expect(404, { success: false, message: 'Route not found' });
   });
 
   it('handles malformed JSON without returning parser internals', async () => {
@@ -24,6 +24,6 @@ describe('Express API', () => {
       .post('/api/health')
       .type('json')
       .send('{')
-      .expect(400, { error: { message: 'Invalid JSON body' } });
+      .expect(400, { success: false, message: 'Invalid JSON body' });
   });
 });

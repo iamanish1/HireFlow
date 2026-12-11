@@ -1,38 +1,73 @@
 # HireFlow AI
 
-HireFlow AI is a recruitment management project for the Defitex Agentic AI Full Stack Developer technical assessment. This phase establishes the workspace, dashboard shell, API and database startup.
+HireFlow AI is a recruitment assessment project. The backend signs users in, manages jobs and candidates, imports messy CSVs, retrieves policy documents, and uses Groq tool calling to answer questions and propose stage changes for a recruiter to approve. The frontend and backend install independently.
 
-## Local development
+## Setup
 
-Use Node.js 22.13+ or Node.js 24 LTS, npm, and a running local or hosted MongoDB instance. Run commands from the repository root.
+Use Node.js 22.13+ or 24 LTS, npm, and MongoDB Atlas or a local MongoDB replica set. Transactions protect candidate attachments, job deletion, stage history, CSV imports, and AI approvals. For a local single-node development replica set, start MongoDB with `--replSet rs0` and initialize it once with `mongosh --eval "rs.initiate()"`. Use a connection URI that identifies the replica set.
+
+From the repository root, create the environment files if they are missing.
 
 ```powershell
-npm install
-Copy-Item client/.env.example client/.env
-Copy-Item server/.env.example server/.env
+if (!(Test-Path client/.env)) { Copy-Item client/.env.example client/.env }
+if (!(Test-Path server/.env)) { Copy-Item server/.env.example server/.env }
 ```
 
-Set `MONGODB_URI` in `server/.env` if you use a hosted database or a different local address. The example points to a local database named `hireflow`. Set `CLIENT_ORIGIN` to the browser app's origin and `VITE_API_BASE_URL` to the API URL ending in `/api` if you change hosts or ports. Vite exposes `VITE_` variables to browser code, so keep credentials in the server environment.
+The server requires `MONGODB_URI` and `JWT_SECRET`. Generate a secret with `node -p "require('node:crypto').randomBytes(32).toString('hex')"` and save it in `server/.env`. Enter the seed passwords there before running either seed command. Keep credentials out of Git and browser variables.
+
+| Server setting | Purpose |
+| --- | --- |
+| `MONGODB_URI` | Required MongoDB URI, including the intended database name |
+| `JWT_SECRET` | Required secret of at least 32 UTF-8 bytes |
+| `JWT_EXPIRES_IN` | Token lifetime with unit `s`, `m`, `h`, or `d`, default `1d` |
+| `PORT`, `NODE_ENV` | Default `5000` and `development` |
+| `CLIENT_ORIGIN` | Allowed browser origin, default `http://localhost:5173`. `CLIENT_URL` is accepted as an alias |
+| `MONGODB_DNS_SERVER` | Optional DNS resolver IP for Atlas SRV lookup failures |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Optional pair. Select a Groq chat model that supports native tool calls and the supplied tool schemas. Chat returns 503 when unconfigured |
+| `RECRUITER_EMAIL`, `VIEWER_EMAIL` | Defaults to `recruiter@hireflow.test` and `viewer@hireflow.test` |
+| `RECRUITER_PASSWORD`, `VIEWER_PASSWORD` | Required only for seed scripts. Minimum 6 characters and maximum 72 UTF-8 bytes |
+| `ACTION_EXPIRY_MINUTES` | Proposal lifetime, default 10 and maximum 60 |
+| `AGENT_MAX_ROUNDS` | Tool-call rounds, default and maximum 5 |
+
+From the repository root, use separate terminals to start the backend and frontend.
 
 ```powershell
-npm run dev
+cd server
+npm.cmd ci
+npm.cmd run seed:demo
+npm.cmd run dev
 ```
 
-Open http://localhost:5173. The dashboard displays the API connection status. Use `npm run dev:client` and `npm run dev:server` to run each process separately. Use `npm start` to run the API without nodemon.
-
-## Verification
+Use `npm.cmd run seed:users` instead of `seed:demo` for the two accounts alone. The demo adds four fictional jobs, 18 candidates, and a sample policy. Running it again preserves existing data and user passwords. The messy CSV is a separate manual-import fixture.
 
 ```powershell
-npm run build
-npm test
+cd client
+npm.cmd ci
+npm.cmd run dev
+```
+
+The existing frontend runs at http://localhost:5173. The backend runs at http://localhost:5000. Set `VITE_API_BASE_URL` in the client environment if the API origin changes. Use `npm.cmd start` from `server/` to run without nodemon.
+
+## Use the API
+
+The [API contracts](docs/API.md) cover login, jobs, candidates, CSV, documents, chat, actions, dashboard, and audit logs. Sign in at `POST /api/auth/login` and send the returned JWT as `Authorization: Bearer <token>` on protected requests. Viewers have read-only access, including chat. Recruiters can change records and approve their own proposals.
+
+Upload [messy-candidates.csv](sample-data/messy-candidates.csv) to `POST /api/candidates/import` as multipart `file` plus an existing `jobId`. The report includes imported, duplicate, invalid, and normalized row counts. Its row numbers refer to CSV records, counting the header as row 1. Upload [recruitment-policy.txt](sample-data/recruitment-policy.txt) or a text-based PDF to `POST /api/documents` as multipart `file`.
+
+With Groq configured, send messages such as “Which backend candidates can join within 15 days?” or “How does Mira Vale’s availability compare with the joining policy?” to `POST /api/chat`. Use the returned `sources` to render citations. For a stage change, ask chat to propose “Move Mira Vale for Backend Developer to interview.” Render the returned `pendingAction` and ask the recruiter to confirm. Send an empty body to `POST /api/actions/:id/approve` or `/reject` only when the recruiter clicks the corresponding button. Refresh the candidate after approval.
+
+## Verify
+
+```powershell
+cd server
+npm.cmd test
 Invoke-RestMethod http://localhost:5000/api/health
 ```
 
-Run the last command while the API is running. A successful response is `{"status":"ok"}`. This endpoint checks HTTP liveness. Server startup requires a MongoDB connection. Supertest exercises the Express app independently of that connection.
+Run the health request while the API is running. Tests use an isolated MongoDB replica set and mock Groq. The first test run may download a MongoDB binary. Set `MONGOMS_SYSTEM_BINARY` to an installed compatible `mongod` executable when offline. Tests use a temporary database and never read the application database URI.
 
-## Structure
+## Architecture and limits
 
-- `client/` is a React and Vite workspace. Tailwind's Vite plugin provides theme utilities, React Router handles navigation, and a shared Axios instance handles HTTP requests.
-- `server/src/app.js` builds the Express app with JSON parsing, Helmet, CORS, routes, and JSON error handling.
-- `server/src/server.js` validates environment variables, connects via Mongoose, and starts listening. Routes delegate to controllers. The `models`, `services`, and `utils` directories are reserved for later phases.
-- `server/test/` covers health, unknown routes, and invalid JSON using Vitest and Supertest.
+`server/src/app.js` assembles middleware and routes. `server/src/server.js` validates configuration, connects to MongoDB, initializes indexes, and starts the HTTP listener. Controllers handle CRUD and services handle CSV, retrieval, agent orchestration, and approvals. See [DECISIONS.md](DECISIONS.md) for the transaction and citation design.
+
+Retrieval scans stored text chunks and is intended for a small policy corpus. It uses term overlap and can miss paraphrases. Text-based PDFs are supported, and scanned PDFs require separate OCR. An existing citation ID identifies retrieved evidence and does not guarantee that every model claim follows from it. The backend rate and concurrency limits are process-local. CRUD and retrieval remain available while the model provider is unavailable.

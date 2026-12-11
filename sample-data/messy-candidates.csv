@@ -1,0 +1,11 @@
+Full Name , Email Address , Mobile , Skills , Experience Years , Notice Period , Status , Current Company , Location
+ Mira Vale ,MIRA.VALE@EXAMPLE.TEST,+91 (98765) 43210,"Node.js, MongoDB; node.js",3 years,Immediate Joining,SCREENING,"Pine Labs, Demo",Pune
+Arun Pine,arun.pine@example.test,,SQL | Excel,2.5 yrs,15 days,Interview,"Example ""North""",Remote
+Nina Lake,nina.lake@example.test,,Figma;research,2,1 month,applied,,Bengaluru
+Zoya Ash,zoya.ash@example.test,,Node.js,4,2 weeks,offer made,,Remote
+Leo Frost,leo.frost@example.test,,Documentation,N/A,unknown,Hired,,Delhi
+Mira Vale,mira.vale@example.test,,Node.js,3,0,screening,,Pune
+Invalid Email,not-an-email,,SQL,1,30,applied,,Remote
+,missing.name@example.test,,SQL,2,30,applied,,Remote
+Neel Stone,neel.stone@example.test,,SQL,3,15-30 days,applied,,Remote
+Pia Lark,pia.lark@example.test,,SQL,1,,Unknown stage,,Remote
